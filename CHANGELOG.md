@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-16
+
+### Fixed
+- `ProxyPresetData.form` and `location` were typed as arrays, so the only payload TypeScript accepted (`[]`) was rejected by the API with 422. They are now objects: the new `ProxyPresetForm` and `ProxyPresetLocation` types list the keys the API requires.
+
 ## [0.3.0] - 2026-12-16
 
 Aligns the SDK with the real public API (`https://api.proxyhat.com/v1`). Every SDK call is now checked against the API route list by a contract test. **This release has breaking changes.**

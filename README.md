@@ -48,7 +48,7 @@ for (const u of await client.sub_users.list()) {
 }
 
 // A ready-to-use proxy URL (picks a usable sub-user automatically).
-const url = await client.connectionUrl({ country: "us", region: "ca", city: "los_angeles" });
+const url = await client.connectionUrl({ country: "us", region: "california", city: "los_angeles" });
 ```
 
 More runnable scripts are in [`examples/`](examples/).
@@ -110,7 +110,7 @@ buildConnectionUrl({
   username: sub.proxy_username,
   password: "Secret12345abc",
   country: "us",       // ISO code or "any" (default)
-  region: "ca",        // verbatim code from locations.regions()
+  region: "california", // verbatim code from locations.regions()
   city: "los_angeles", // REQUIRES region, otherwise a ConnectionConfigError is thrown
   isp: "comcast",
   type: "mobile",
@@ -171,15 +171,26 @@ Create, update and delete need `twofa_code` when the account has 2FA enabled (a 
 ```ts
 const group = await client.sub_user_groups.create({ name: "EU team" });
 await client.sub_users.bulk_move_to_group([uuid], group.id);
-const preset = await client.proxy_presets.create({ name: "US", data: { form: [], location: [] } });
+// The API requires every key of form and location (see ProxyPresetForm / ProxyPresetLocation).
+const preset = await client.proxy_presets.create({
+  name: "US residential sticky",
+  data: {
+    form: {
+      connectionType: "residential", sessionType: "sticky", sessionDuration: 10, sessionDurationSec: 600,
+      protocol: "http", outputFormat: "host:port:user:pass", template: "default", customTemplate: "",
+      count: 1, host: "gate.proxyhat.com", port: 8080, aiFilter: "filter-medium",
+    },
+    location: { country: "us", region: "any", city: "any", isp: "any", zipcode: "" },
+  },
+});
 ```
 
 ### locations
 
 ```ts
-const countries = await client.locations.countries({ code: "US" });
-const regions = await client.locations.regions({ country__code: "US" });
-const cities = await client.locations.cities({ country__code: "US", region__code: "ca" });
+const countries = await client.locations.countries({ code: "us" });
+const regions = await client.locations.regions({ country__code: "us" });
+const cities = await client.locations.cities({ country__code: "us", region__code: "california" });
 ```
 
 ### analytics
@@ -200,7 +211,7 @@ A server-built connection descriptor (URL, host, port, credentials):
 const d = await client.proxy_descriptors.create({
   sub_user_uuid: uuid,
   protocol: "socks5",
-  location: { country: "us", region: "ca", city: "los_angeles" },
+  location: { country: "us", region: "california", city: "los_angeles" },
   session: { mode: "sticky", ttl_seconds: 600 },
 });
 console.log(d.url);

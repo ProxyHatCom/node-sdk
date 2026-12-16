@@ -22,7 +22,12 @@ export type {
   DomainBreakdownResponse,
 } from "./analytics.js";
 
-export type { ProxyPreset, ProxyPresetData } from "./proxy-preset.js";
+export type {
+  ProxyPreset,
+  ProxyPresetData,
+  ProxyPresetForm,
+  ProxyPresetLocation,
+} from "./proxy-preset.js";
 export type {
   ProxyDescriptor,
   ProxyDescriptorInput,
