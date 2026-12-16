@@ -1,9 +1,9 @@
 name: Publish to npm
 
 # Publishes `proxyhat` to npm when a GitHub Release is published.
-# Uses npm trusted publishing (OIDC): no NPM_TOKEN / NODE_AUTH_TOKEN. The
-# package must have this repo + workflow configured as a trusted publisher on
-# npmjs.com (Package settings -> Trusted Publisher).
+# Auth: npm trusted publishing (OIDC) when this repo + workflow is configured as
+# a trusted publisher on npmjs.com (Package settings -> Trusted Publisher);
+# otherwise npm falls back to the ProxyHatCom org secret NPM_TOKEN.
 on:
   release:
     types: [published]
@@ -42,3 +42,5 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
