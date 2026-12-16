@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import type { Preferences, APIKey } from "../types/profile.js";
 
@@ -26,20 +27,24 @@ export class ProfileResource {
     )) as APIKey[];
   }
 
-  async create_api_key(options?: { name?: string }): Promise<APIKey> {
+  /**
+   * `abilities` limits the key (e.g. `["sub-users:read"]`); omitted means full
+   * access (`*`). A key cannot be given more than the calling key has.
+   */
+  async create_api_key(options?: { name?: string; abilities?: string[] }): Promise<APIKey> {
     return (await this.client.request("POST", "/profile/api-keys", {
       json: (options ?? {}) as Record<string, unknown>,
     })) as APIKey;
   }
 
   async delete_api_key(id: string): Promise<void> {
-    await this.client.request("DELETE", `/profile/api-keys/${id}`);
+    await this.client.request("DELETE", `/profile/api-keys/${seg(id)}`);
   }
 
   async regenerate_api_key(id: string): Promise<APIKey> {
     return (await this.client.request(
       "POST",
-      `/profile/api-keys/${id}/regenerate`,
+      `/profile/api-keys/${seg(id)}/regenerate`,
     )) as APIKey;
   }
 }

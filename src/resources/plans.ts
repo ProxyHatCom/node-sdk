@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import type { RegularPlan, SubscriptionPlan, IspPlan } from "../types/plans.js";
 
@@ -15,16 +16,16 @@ export class PlansResource {
   }
 
   async get_regular(name: string): Promise<RegularPlan> {
-    return (await this.client.request("GET", `/plans/regular/${name}`)) as RegularPlan;
+    return (await this.client.request("GET", `/plans/regular/${seg(name)}`)) as RegularPlan;
   }
 
   async get_subscription(name: string): Promise<SubscriptionPlan> {
-    return (await this.client.request("GET", `/plans/subscription/${name}`)) as SubscriptionPlan;
+    return (await this.client.request("GET", `/plans/subscription/${seg(name)}`)) as SubscriptionPlan;
   }
 
   /** `GET /plans/isp/{id}`. Pass `renew_proxy_id` to price a renewal of an existing ISP proxy. */
   async get_isp(id: string, options?: { renew_proxy_id?: string }): Promise<IspPlan> {
-    return (await this.client.request("GET", `/plans/isp/${id}`, {
+    return (await this.client.request("GET", `/plans/isp/${seg(id)}`, {
       params: options as Record<string, unknown> | undefined,
     })) as IspPlan;
   }

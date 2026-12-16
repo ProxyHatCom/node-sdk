@@ -43,6 +43,8 @@ export type {
   PaymentGeo,
   CryptoInfo,
   PaymentDetails,
+  PaymentCheck,
+  PaymentCheckTraffic,
   Payment,
   Cryptocurrency,
 } from "./payments.js";

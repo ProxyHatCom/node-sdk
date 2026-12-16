@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import type { IspProxy, IspHistory, IspTestResult } from "../types/isp.js";
 
@@ -18,19 +19,19 @@ export class IspProxiesResource {
   }
 
   async get(id: string): Promise<IspProxy> {
-    return (await this.client.request("GET", `/isp-proxies/${id}`)) as IspProxy;
+    return (await this.client.request("GET", `/isp-proxies/${seg(id)}`)) as IspProxy;
   }
 
   /** Set the note on a proxy (`null` clears it; up to 255 characters). */
   async update_notes(id: string, notes: string | null): Promise<IspProxy> {
-    return (await this.client.request("PATCH", `/isp-proxies/${id}`, {
+    return (await this.client.request("PATCH", `/isp-proxies/${seg(id)}`, {
       json: { notes },
     })) as IspProxy;
   }
 
   /** Run a connectivity test through the proxy. */
   async test(id: string): Promise<IspTestResult> {
-    return (await this.client.request("POST", `/isp-proxies/${id}/test`)) as IspTestResult;
+    return (await this.client.request("POST", `/isp-proxies/${seg(id)}/test`)) as IspTestResult;
   }
 }
 
@@ -54,6 +55,6 @@ export class IspSubscriptionsResource {
 
   /** Cancel the auto-renewal of an ISP subscription. */
   async cancel(id: string): Promise<unknown> {
-    return await this.client.request("POST", `/isp-subscriptions/${id}/cancel`);
+    return await this.client.request("POST", `/isp-subscriptions/${seg(id)}/cancel`);
   }
 }

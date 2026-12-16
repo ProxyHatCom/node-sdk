@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import { NotFoundError } from "../errors.js";
 import type { SubUserGroup } from "../types/sub-user-group.js";
@@ -30,12 +31,12 @@ export class SubUserGroupsResource {
     id: string,
     options: { name?: string; description?: string },
   ): Promise<SubUserGroup> {
-    return (await this.client.request("PUT", `/sub-user-groups/${id}`, {
+    return (await this.client.request("PUT", `/sub-user-groups/${seg(id)}`, {
       json: options as unknown as Record<string, unknown>,
     })) as SubUserGroup;
   }
 
   async delete(id: string): Promise<void> {
-    await this.client.request("DELETE", `/sub-user-groups/${id}`);
+    await this.client.request("DELETE", `/sub-user-groups/${seg(id)}`);
   }
 }

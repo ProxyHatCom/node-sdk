@@ -27,6 +27,7 @@ export {
   ValidationError,
   RateLimitError,
   APIError,
+  TimeoutError,
 } from "./errors.js";
 
 export type {
@@ -71,6 +72,8 @@ export type {
   PaymentGeo,
   CryptoInfo,
   PaymentDetails,
+  PaymentCheck,
+  PaymentCheckTraffic,
   Payment,
   Cryptocurrency,
   IspProxy,

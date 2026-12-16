@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Aligns the SDK with the real public API (`https://api.proxyhat.com/v1`). Every SDK call is now checked against the API route list by a contract test. **This release has breaking changes.**
 
 ### Added
+- `TimeoutError` (a `ProxyHatError`): thrown when the client `timeout` aborts a request (after retries for GET/PUT/DELETE). It used to surface as a raw `AbortError`.
+- Payment types match the backend: `Payment` (list row, money as "$x.xx" strings), `PaymentDetails` (common fields, crypto-only fields optional, `amount_rub`), and a new `PaymentCheck` for `payments.check()`. `payhot` is a valid `PaymentGate`.
+- `profile.create_api_key({ abilities })`; `locations.isps` and `zipcodes` accept `region__code` / `city__code`.
+- Path parameters are URL-encoded; `""`, `.` and `..` are rejected, so an id like `../api-keys/1` cannot reach another route.
+- A `Retry-After` over 60 s is not waited out: `RateLimitError` (with `retryAfter`) is thrown at once.
+- `connectionUrl({ subUser })` validates the chosen sub-user and throws a `ProxyHatError` naming the reason (suspended, provisioning, not active, cut off, exhausted).
+- The release workflow runs only for `vX.Y.Z` tags that match `package.json`; `workflow_dispatch` is gone.
 
 - `isp_proxies` (`list`, `history`, `get`, `update_notes`, `test`), `isp_store` (`catalog`, `tariff_request`), `isp_subscriptions.cancel`, `subscription` (`cancel`, `billing_portal`), `plans.get_isp`, `payments.geo`, `tools` (`ip_info`, `proxy_check`).
 - Full `reseller` resource: `apply`, `account`, `ledger`, `catalog`, `topups`, `orders` (with `Idempotency-Key`), `proxies`, `webhook`.

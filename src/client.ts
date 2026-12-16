@@ -6,6 +6,7 @@ import {
   ValidationError,
   RateLimitError,
   APIError,
+  TimeoutError,
 } from "./errors.js";
 import {
   AuthResource,
@@ -33,6 +34,8 @@ const DEFAULT_TIMEOUT = 30000;
 const DEFAULT_RETRIES = 2;
 const DEFAULT_RETRY_BASE_DELAY_MS = 500;
 const MAX_BACKOFF_MS = 8000;
+/** A Retry-After longer than this is not waited out: the error is thrown at once. */
+const MAX_RETRY_AFTER_S = 60;
 
 // Injected from package.json at build time (tsup `define`, vitest `define`).
 declare const __SDK_VERSION__: string | undefined;
@@ -74,6 +77,29 @@ async function discard(response: Response): Promise<void> {
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * Why a sub-user cannot authenticate right now, or null when it can.
+ * traffic_limit 0 means CUT OFF (no traffic), not unlimited.
+ */
+function unusableReason(s: {
+  suspended_at?: string | null;
+  lifecycle_status?: string | null;
+  provisioning?: boolean;
+  is_traffic_limited?: boolean;
+  traffic_limit: number;
+  used_traffic: number;
+}): string | null {
+  if (s.suspended_at) return "it is suspended";
+  if (s.provisioning) return "it is still provisioning";
+  if ((s.lifecycle_status ?? "active").toLowerCase() !== "active") {
+    return `it is not active (${s.lifecycle_status})`;
+  }
+  if (s.is_traffic_limited === false) return null;
+  if (!(s.traffic_limit > 0)) return "its traffic limit is 0 (cut off)";
+  if (s.used_traffic >= s.traffic_limit) return "its traffic is exhausted";
+  return null;
 }
 
 export class ProxyHat {
@@ -147,22 +173,24 @@ export class ProxyHat {
     const want = subUser?.trim();
     // Only an active, registered sub-user authenticates. traffic_limit 0 means
     // the sub-user is CUT OFF (no traffic), not unlimited.
-    const usable = list.filter(
-      (s) =>
-        !s.suspended_at &&
-        (s.lifecycle_status ?? "active").toLowerCase() === "active" &&
-        !s.provisioning &&
-        // Unlimited sub-users (is_traffic_limited === false) are always usable;
-        // a limited one needs headroom (a limit of 0 means cut off).
-        (s.is_traffic_limited === false ||
-          (s.traffic_limit > 0 && s.used_traffic < s.traffic_limit)),
-    );
-    const chosen = want ? list.find((s) => s.uuid === want || s.name === want) : usable[0];
+    let chosen: (typeof list)[number] | undefined;
+    if (want) {
+      chosen = list.find((s) => s.uuid === want || s.name === want);
+      if (!chosen) {
+        throw new ProxyHatError(`No sub-user matched "${want}".`);
+      }
+      const reason = unusableReason(chosen);
+      if (reason) {
+        throw new ProxyHatError(`Sub-user "${want}" cannot be used: ${reason}.`);
+      }
+    } else {
+      chosen = list.find((s) => unusableReason(s) === null);
+    }
 
     if (!chosen?.proxy_username || !chosen?.proxy_password) {
-      throw new Error(
+      throw new ProxyHatError(
         want
-          ? `No sub-user matched "${want}" (or it has no proxy credentials).`
+          ? `Sub-user "${want}" has no proxy credentials.`
           : "No usable sub-user found (all suspended, cut off or out of traffic). Create one, top up, or pass { subUser }.",
       );
     }
@@ -269,6 +297,14 @@ export class ProxyHat {
     return body;
   }
 
+  /** An abort from our own timeout becomes a TimeoutError; others pass through. */
+  private wrapTransport(err: unknown, controller: AbortController): unknown {
+    if (controller.signal.aborted) {
+      return new TimeoutError(`Request timed out after ${this.timeout}ms`);
+    }
+    return err;
+  }
+
   private backoffMs(attempt: number, retryAfterSeconds: number | null): number {
     if (retryAfterSeconds !== null) return retryAfterSeconds * 1000;
     return Math.min(this.retryBaseDelayMs * 2 ** attempt, MAX_BACKOFF_MS);
@@ -311,7 +347,7 @@ export class ProxyHat {
             await sleep(this.backoffMs(attempt, null));
             continue;
           }
-          throw err;
+          throw this.wrapTransport(err, controller);
         }
 
         const ok = response.status >= 200 && response.status < 300;
@@ -333,23 +369,32 @@ export class ProxyHat {
               await sleep(this.backoffMs(attempt, null));
               continue;
             } else {
-              throw err;
+              throw this.wrapTransport(err, controller);
             }
           }
         }
 
         if (!ok && canRetry) {
           const retryAfter = ProxyHat.parseRetryAfter(response.headers);
-          if (response.status === 429) {
+          // A server asking us to wait longer than a minute: do not sleep it
+          // out, surface the error (RateLimitError carries retryAfter).
+          const tooLong = retryAfter !== null && retryAfter > MAX_RETRY_AFTER_S;
+          if (response.status === 429 && !tooLong) {
             await discard(response);
             await sleep(this.backoffMs(attempt, retryAfter));
             continue;
           }
-          if (idempotent && RETRYABLE_5XX.has(response.status)) {
+          if (idempotent && !tooLong && RETRYABLE_5XX.has(response.status)) {
             await discard(response);
             await sleep(this.backoffMs(attempt, retryAfter));
             continue;
           }
+        }
+
+        // Release the connection when we did not read the body (non-JSON
+        // error page, or a 2xx that is not JSON). Raw downloads keep theirs.
+        if ((wantBody || !ok) && !contentType.includes("application/json")) {
+          await discard(response);
         }
 
         ProxyHat.raiseForStatus(response.status, body, response.headers);

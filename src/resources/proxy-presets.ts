@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import { NotFoundError } from "../errors.js";
 import type { ProxyPreset, ProxyPresetData } from "../types/proxy-preset.js";
@@ -30,12 +31,12 @@ export class ProxyPresetsResource {
     id: string,
     options: { name?: string; data?: ProxyPresetData },
   ): Promise<ProxyPreset> {
-    return (await this.client.request("PUT", `/proxy-presets/${id}`, {
+    return (await this.client.request("PUT", `/proxy-presets/${seg(id)}`, {
       json: options as unknown as Record<string, unknown>,
     })) as ProxyPreset;
   }
 
   async delete(id: string): Promise<void> {
-    await this.client.request("DELETE", `/proxy-presets/${id}`);
+    await this.client.request("DELETE", `/proxy-presets/${seg(id)}`);
   }
 }

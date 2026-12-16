@@ -85,3 +85,14 @@ export class APIError extends ProxyHatError {
 /** Alias of {@link PermissionError} (HTTP 403), named after the status. */
 export const ForbiddenError = PermissionError;
 export type ForbiddenError = PermissionError;
+
+/**
+ * The request did not complete within the client `timeout` (it was aborted).
+ * Safe-to-retry methods are retried first; this is thrown once retries are spent.
+ */
+export class TimeoutError extends ProxyHatError {
+  constructor(message = "Request timed out") {
+    super(message, null, null);
+    this.name = "TimeoutError";
+  }
+}

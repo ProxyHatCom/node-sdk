@@ -60,6 +60,8 @@ export class LocationsResource {
     availability?: string;
     connection_type?: string;
     country__code?: string;
+    region__code?: string;
+    city__code?: string;
   }): Promise<ISP[]> {
     return (await this.client.request("GET", "/locations/isps", {
       params: options as Record<string, unknown> | undefined,
@@ -74,6 +76,7 @@ export class LocationsResource {
     availability?: string;
     connection_type?: string;
     country__code?: string;
+    region__code?: string;
     city__code?: string;
     zip?: string;
   }): Promise<Zipcode[]> {

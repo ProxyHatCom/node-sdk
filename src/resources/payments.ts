@@ -1,6 +1,8 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import type {
   Payment,
+  PaymentCheck,
   PaymentCreateInput,
   PaymentCreateResponse,
   PaymentDetails,
@@ -35,16 +37,17 @@ export class PaymentsResource {
   }
 
   async get(id: string): Promise<PaymentDetails> {
-    return (await this.client.request("GET", `/payments/${id}`)) as PaymentDetails;
+    return (await this.client.request("GET", `/payments/${seg(id)}`)) as PaymentDetails;
   }
 
-  async check(id: string): Promise<PaymentDetails> {
-    return (await this.client.request("GET", `/payments/${id}/check`)) as PaymentDetails;
+  /** Status poll. `traffic` and `is_first_paid` appear once the payment is completed. */
+  async check(id: string): Promise<PaymentCheck> {
+    return (await this.client.request("GET", `/payments/${seg(id)}/check`)) as PaymentCheck;
   }
 
   /** Download the invoice as a raw `Response` (PDF). */
   async invoice(id: string, options?: { format?: string }): Promise<Response> {
-    return await this.client.requestRaw("GET", `/payments/${id}/invoice`, {
+    return await this.client.requestRaw("GET", `/payments/${seg(id)}/invoice`, {
       params: { format: options?.format ?? "pdf" },
     });
   }

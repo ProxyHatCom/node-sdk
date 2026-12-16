@@ -77,6 +77,7 @@ All errors extend `ProxyHatError` and carry `statusCode`, `errors` (field errors
 | `NotFoundError` | 404 |
 | `ValidationError` | 422 (and 400) |
 | `RateLimitError` (`retryAfter` seconds) | 429 |
+| `TimeoutError` | request exceeded `timeout` |
 | `APIError` | 5xx and others |
 
 ```ts
@@ -94,7 +95,7 @@ try {
 
 The API allows 120 requests per minute. The client retries automatically:
 
-- `429` on any method, honouring `Retry-After`.
+- `429` on any method, honouring `Retry-After` (a wait over 60 s is not retried; `RateLimitError` is thrown).
 - `502/503/504` and connection errors **only** on `GET`, `PUT` and `DELETE`. `POST` is never retried on a server or network error, so a payment or order cannot be duplicated.
 - Up to 2 retries by default (`retries` option, `0` disables), exponential backoff capped at 8 seconds.
 

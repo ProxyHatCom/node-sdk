@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import type {
   SubUser,
@@ -16,7 +17,7 @@ export class SubUsersResource {
   }
 
   async get(uuid: string): Promise<SubUser> {
-    return (await this.client.request("GET", `/sub-users/${uuid}`)) as SubUser;
+    return (await this.client.request("GET", `/sub-users/${seg(uuid)}`)) as SubUser;
   }
 
   /**
@@ -31,14 +32,14 @@ export class SubUsersResource {
 
   /** Update a sub-user. The uuid is sent in the path and in the body. */
   async update(uuid: string, options: SubUserUpdateInput): Promise<SubUser> {
-    return (await this.client.request("PUT", `/sub-users/${uuid}`, {
+    return (await this.client.request("PUT", `/sub-users/${seg(uuid)}`, {
       json: { ...options, uuid } as unknown as Record<string, unknown>,
     })) as SubUser;
   }
 
   /** Delete a sub-user (asynchronous: the status becomes `deleting`). */
   async delete(uuid: string, options?: { twofa_code?: string }): Promise<SubUserDeleteResponse> {
-    return (await this.client.request("DELETE", `/sub-users/${uuid}`, {
+    return (await this.client.request("DELETE", `/sub-users/${seg(uuid)}`, {
       json: { uuid, ...options },
     })) as SubUserDeleteResponse;
   }

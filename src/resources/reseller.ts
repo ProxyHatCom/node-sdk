@@ -1,3 +1,4 @@
+import { seg } from "./path.js";
 import type { ProxyHat } from "../client.js";
 import type {
   Paginated,
@@ -22,7 +23,7 @@ export class ResellerCatalogResource {
   }
 
   async get(plan: string): Promise<ResellerRecord> {
-    return (await this.client.request("GET", `/reseller/catalog/${plan}`)) as ResellerRecord;
+    return (await this.client.request("GET", `/reseller/catalog/${seg(plan)}`)) as ResellerRecord;
   }
 }
 
@@ -47,7 +48,7 @@ export class ResellerTopupsResource {
   }
 
   async get(id: string): Promise<ResellerRecord> {
-    return (await this.client.request("GET", `/reseller/topups/${id}`)) as ResellerRecord;
+    return (await this.client.request("GET", `/reseller/topups/${seg(id)}`)) as ResellerRecord;
   }
 }
 
@@ -84,7 +85,7 @@ export class ResellerOrdersResource {
   }
 
   async get(id: string): Promise<ResellerRecord> {
-    return (await this.client.request("GET", `/reseller/orders/${id}`)) as ResellerRecord;
+    return (await this.client.request("GET", `/reseller/orders/${seg(id)}`)) as ResellerRecord;
   }
 }
 
@@ -106,28 +107,28 @@ export class ResellerProxiesResource {
   }
 
   async get(id: string): Promise<ResellerRecord> {
-    return (await this.client.request("GET", `/reseller/proxies/${id}`)) as ResellerRecord;
+    return (await this.client.request("GET", `/reseller/proxies/${seg(id)}`)) as ResellerRecord;
   }
 
   async update(
     id: string,
     options: { notes?: string | null; external_ref?: string | null; auto_renew?: boolean },
   ): Promise<ResellerRecord> {
-    return (await this.client.request("PATCH", `/reseller/proxies/${id}`, {
+    return (await this.client.request("PATCH", `/reseller/proxies/${seg(id)}`, {
       json: options,
     })) as ResellerRecord;
   }
 
   /** Renew a proxy. `idempotency_key` is required (Idempotency-Key header). */
   async renew(id: string, options: { idempotency_key: string }): Promise<ResellerRecord> {
-    return (await this.client.request("POST", `/reseller/proxies/${id}/renew`, {
+    return (await this.client.request("POST", `/reseller/proxies/${seg(id)}/renew`, {
       headers: idemHeader(options.idempotency_key),
     })) as ResellerRecord;
   }
 
   /** Connectivity test. An expired proxy answers 422. */
   async test(id: string): Promise<ResellerRecord> {
-    return (await this.client.request("POST", `/reseller/proxies/${id}/test`)) as ResellerRecord;
+    return (await this.client.request("POST", `/reseller/proxies/${seg(id)}/test`)) as ResellerRecord;
   }
 }
 

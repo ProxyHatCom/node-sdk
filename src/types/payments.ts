@@ -1,5 +1,5 @@
 export type PaymentType = "regular" | "subscription" | "isp";
-export type PaymentGate = "card" | "crypto" | "crypto_setype" | "sbp";
+export type PaymentGate = "card" | "payhot" | "crypto" | "crypto_setype" | "sbp";
 
 export interface PaymentCreateBase {
   type: PaymentType;
@@ -53,24 +53,74 @@ export interface CryptoInfo {
   label?: string | null;
 }
 
+/**
+ * `GET /payments/{id}`. The common fields are always there; the rest depends
+ * on the gate (crypto: address and amount, sbp: `amount_rub`, card and payhot:
+ * display fields the server adds).
+ */
 export interface PaymentDetails {
-  pay_address: string;
-  crypto_amount: number;
+  gate: PaymentGate | string;
+  product_type?: string | null;
+  plan_name?: string | null;
   amount_usd: number;
-  crypto: CryptoInfo;
+  credit_applied_usd?: number | null;
   status: string;
-  tx_hash?: string | null;
+  checkout_url?: string | null;
   expires_at?: string | null;
   completed_at?: string | null;
+  is_first_paid?: boolean;
+  /** `sbp` only. */
+  amount_rub?: number | null;
+  /** `crypto` only. */
+  pay_address?: string | null;
+  crypto_amount?: number | string | null;
+  crypto?: CryptoInfo | null;
+  hosted_checkout?: boolean;
+  tx_hash?: string | null;
+  [key: string]: unknown;
 }
 
+/** Traffic granted by a completed payment (in `PaymentCheck.traffic`). */
+export interface PaymentCheckTraffic {
+  regular_bytes: number;
+  regular_human: string;
+  subscription_bytes: number;
+  subscription_human: string;
+  total_bytes: number;
+  total_human: string;
+  peak_bytes: number;
+  percent_remaining: number;
+  subscription_starts_at?: string | null;
+  subscription_expires_at?: string | null;
+}
+
+/**
+ * `GET /payments/{id}/check`: a short status poll. `is_first_paid` and
+ * `traffic` are present only once the payment is completed.
+ */
+export interface PaymentCheck {
+  gate: PaymentGate | string;
+  product_type?: string | null;
+  status: string;
+  tx_hash?: string | null;
+  is_first_paid?: boolean;
+  traffic?: PaymentCheckTraffic;
+}
+
+/** One row of `GET /payments`. Money fields are display strings like "$12.50". */
 export interface Payment {
   id: string;
-  type: string;
-  status: string;
-  amount?: number | null;
-  currency?: string | null;
+  invoice_id?: string | null;
   created_at?: string | null;
+  product_type?: string | null;
+  payment_type?: string | null;
+  purchase_category?: string | null;
+  amount_traffic?: string | null;
+  total_price: string;
+  credit_applied?: string | null;
+  amount_charged?: string | null;
+  status: string;
+  download_url?: string | null;
 }
 
 export interface Cryptocurrency {
