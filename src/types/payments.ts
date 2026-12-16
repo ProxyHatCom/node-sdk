@@ -115,7 +115,8 @@ export interface Payment {
   product_type?: string | null;
   payment_type?: string | null;
   purchase_category?: string | null;
-  amount_traffic?: string | null;
+  /** GB in the plan snapshot (a number like 10 or 0.5); null for ISP orders. */
+  amount_traffic?: number | null;
   total_price: string;
   credit_applied?: string | null;
   amount_charged?: string | null;

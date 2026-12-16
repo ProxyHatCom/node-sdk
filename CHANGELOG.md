@@ -10,12 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Aligns the SDK with the real public API (`https://api.proxyhat.com/v1`). Every SDK call is now checked against the API route list by a contract test. **This release has breaking changes.**
 
 ### Added
-- `TimeoutError` (a `ProxyHatError`): thrown when the client `timeout` aborts a request (after retries for GET/PUT/DELETE). It used to surface as a raw `AbortError`.
-- Payment types match the backend: `Payment` (list row, money as "$x.xx" strings), `PaymentDetails` (common fields, crypto-only fields optional, `amount_rub`), and a new `PaymentCheck` for `payments.check()`. `payhot` is a valid `PaymentGate`.
-- `profile.create_api_key({ abilities })`; `locations.isps` and `zipcodes` accept `region__code` / `city__code`.
+- `TimeoutError`, `PaymentCheck`, `PaymentCheckTraffic` exports. `payhot` is a valid `PaymentGate`.
+- `profile.create_api_key({ abilities })`; `APIKey` carries `abilities`, `expires_at`, `last_used_at`. `locations.isps` and `zipcodes` accept `region__code` / `city__code`.
 - Path parameters are URL-encoded; `""`, `.` and `..` are rejected, so an id like `../api-keys/1` cannot reach another route.
 - A `Retry-After` over 60 s is not waited out: `RateLimitError` (with `retryAfter`) is thrown at once.
-- `connectionUrl({ subUser })` validates the chosen sub-user and throws a `ProxyHatError` naming the reason (suspended, provisioning, not active, cut off, exhausted).
 - The release workflow runs only for `vX.Y.Z` tags that match `package.json`; `workflow_dispatch` is gone.
 
 - `isp_proxies` (`list`, `history`, `get`, `update_notes`, `test`), `isp_store` (`catalog`, `tariff_request`), `isp_subscriptions.cancel`, `subscription` (`cancel`, `billing_portal`), `plans.get_isp`, `payments.geo`, `tools` (`ip_info`, `proxy_check`).
@@ -30,6 +28,9 @@ Aligns the SDK with the real public API (`https://api.proxyhat.com/v1`). Every S
 
 ### Changed
 
+- **Breaking:** `Payment` is the real list row: `type`, `amount`, `currency` are gone; money fields are "$x.xx" strings and `amount_traffic` is a number (GB). In `PaymentDetails` the crypto fields (`pay_address`, `crypto_amount`, `crypto`) are optional. `payments.check()` returns the new `PaymentCheck` (its `traffic` is the account balance, not what this payment credited).
+- **Breaking:** `connectionUrl({ subUser })` validates the chosen sub-user and throws a `ProxyHatError` naming the reason (suspended, provisioning, not active, cut off, exhausted); it used to return a URL for any sub-user it found.
+- **Breaking:** a request timeout throws `TimeoutError` (a `ProxyHatError`) instead of a raw `AbortError`.
 - **Breaking:** traffic fields are integer bytes (`traffic_limit` was a string like "5GB"); `0` means cut off.
 - **Breaking:** `payments.create` requires `gate` (no implicit default) and no longer forces a cryptocurrency.
 - **Breaking:** analytics take `period` presets (1..4 or "24h"/"7d"/"30d"/"90d"); custom start/end dates never existed in the API.
@@ -42,7 +43,7 @@ Aligns the SDK with the real public API (`https://api.proxyhat.com/v1`). Every S
 
 ### Removed
 
-- **Breaking:** `two_factor`, `email`, `auth.supported_providers`, `auth.social_accounts`, `auth.disconnect_social`, `auth.oauth_redirect`, and `is_traffic_limited`. They are dashboard-only and never worked against `api.proxyhat.com`.
+- **Breaking:** `two_factor`, `email`, `auth.supported_providers`, `auth.social_accounts`, `auth.disconnect_social`, and `auth.oauth_redirect`: they are dashboard-only and never worked against `api.proxyhat.com`. `is_traffic_limited` is no longer accepted by `sub_users.create`/`update` (it is still read from `SubUser`).
 
 ### Fixed
 
