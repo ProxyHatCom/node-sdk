@@ -15,6 +15,7 @@ Rules that prevent the usual mistakes:
 - **2FA**: a 403 with `error.requires_2fa === true` means resend with `twofa_code`. A wrong code is a 422.
 - **Which token**: the account API key (Profile, API keys) for everything in this SDK. Sub-user `proxy_username`/`proxy_password` are gateway credentials, not API tokens.
 - `sub_user_groups.get` and `proxy_presets.get` list and filter client-side (no show route).
+- `connections` supports `list`, `get` and `revoke`. Reuse a descriptor's `connection_id` with `proxy_tests.create` or pass descriptor options directly. Tests use sub-user traffic (30 tests/min). Read results with `proxy_tests.get(operation_id)`.
 - Analytics periods are presets (1..4 or "24h"/"7d"/"30d"/"90d"), no custom dates.
 - Never log API keys or proxy passwords. Do not call the real API in tests; mock `fetch`.
 

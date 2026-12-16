@@ -33,6 +33,8 @@ export type {
   ProxyDescriptorInput,
   DescriptorFilter,
 } from "./proxy-descriptor.js";
+export type { ProxyConnection } from "./proxy-connection.js";
+export type { ProxyTestInput, ProxyTestOperation } from "./proxy-test.js";
 
 export type { Preferences, APIKey } from "./profile.js";
 

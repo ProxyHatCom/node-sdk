@@ -50,6 +50,13 @@ export class NotFoundError extends ProxyHatError {
   }
 }
 
+export class GoneError extends ProxyHatError {
+  constructor(message = "Gone", errors: unknown = null) {
+    super(message, 410, errors);
+    this.name = "GoneError";
+  }
+}
+
 export class ValidationError extends ProxyHatError {
   constructor(message = "Validation Error", errors: unknown = null) {
     super(message, 422, errors);
