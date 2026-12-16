@@ -5,6 +5,9 @@ import type { ProxyDescriptor, ProxyDescriptorInput } from "../types/proxy-descr
  * Server-side connection builder. Given an active sub-user, returns a ready
  * connection URL with the gateway username fully assembled by the API.
  *
+ * Note: this endpoint defaults the filter to `filter-medium`, while the bare
+ * gateway (and the local `buildConnectionUrl`) applies NO filter when omitted.
+ *
  * For a purely local build (no network), use {@link import("../connection.js").buildConnectionUrl}
  * or the high-level `client.connectionUrl()` helper.
  */

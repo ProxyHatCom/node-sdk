@@ -6,8 +6,17 @@ export { AnalyticsResource } from "./analytics.js";
 export { ProxyPresetsResource } from "./proxy-presets.js";
 export { ProxyDescriptorsResource } from "./proxy-descriptors.js";
 export { ProfileResource } from "./profile.js";
-export { TwoFactorResource } from "./two-factor.js";
-export { EmailResource } from "./email.js";
 export { CouponsResource } from "./coupons.js";
 export { PlansResource } from "./plans.js";
 export { PaymentsResource } from "./payments.js";
+export { IspProxiesResource, IspStoreResource, IspSubscriptionsResource } from "./isp.js";
+export { SubscriptionResource } from "./subscription.js";
+export { ToolsResource } from "./tools.js";
+export {
+  ResellerResource,
+  ResellerCatalogResource,
+  ResellerTopupsResource,
+  ResellerOrdersResource,
+  ResellerProxiesResource,
+  ResellerWebhookResource,
+} from "./reseller.js";

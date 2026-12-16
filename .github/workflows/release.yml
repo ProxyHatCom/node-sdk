@@ -1,7 +1,9 @@
 name: Publish to npm
 
 # Publishes `proxyhat` to npm when a GitHub Release is published.
-# Requires an NPM_TOKEN secret (repo or ProxyHatCom org-level, "Automation" token).
+# Uses npm trusted publishing (OIDC): no NPM_TOKEN / NODE_AUTH_TOKEN. The
+# package must have this repo + workflow configured as a trusted publisher on
+# npmjs.com (Package settings -> Trusted Publisher).
 on:
   release:
     types: [published]
@@ -12,18 +14,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # OIDC token for npm trusted publishing + provenance
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.14.0 # trusted publishing needs Node >= 22.14 / npm >= 11.5.1
           registry-url: https://registry.npmjs.org
           cache: npm
+      - name: Ensure npm >= 11.5.1
+        run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run build
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

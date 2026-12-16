@@ -5,6 +5,7 @@ export interface RegularPlan {
   price_per_gb: number;
   price_total: number;
   currency: string;
+  [key: string]: unknown;
 }
 
 export interface SubscriptionPlan {
@@ -15,4 +16,8 @@ export interface SubscriptionPlan {
   price_total: number;
   period: string;
   rollover_enabled: boolean;
+  [key: string]: unknown;
 }
+
+/** An ISP (static residential) plan, from `GET /plans/isp/{id}`. */
+export type IspPlan = Record<string, unknown>;

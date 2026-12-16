@@ -13,7 +13,9 @@ export class LocationsResource {
   async countries(options?: {
     limit?: number;
     offset?: number;
+    code?: string;
     name?: string;
+    availability?: string;
     connection_type?: string;
   }): Promise<Country[]> {
     return (await this.client.request("GET", "/locations/countries", {
@@ -24,7 +26,9 @@ export class LocationsResource {
   async regions(options?: {
     limit?: number;
     offset?: number;
+    code?: string;
     name?: string;
+    availability?: string;
     connection_type?: string;
     country__code?: string;
   }): Promise<Region[]> {
@@ -36,7 +40,9 @@ export class LocationsResource {
   async cities(options?: {
     limit?: number;
     offset?: number;
+    code?: string;
     name?: string;
+    availability?: string;
     connection_type?: string;
     country__code?: string;
     region__code?: string;
@@ -49,7 +55,9 @@ export class LocationsResource {
   async isps(options?: {
     limit?: number;
     offset?: number;
+    code?: string;
     name?: string;
+    availability?: string;
     connection_type?: string;
     country__code?: string;
   }): Promise<ISP[]> {
@@ -61,10 +69,13 @@ export class LocationsResource {
   async zipcodes(options?: {
     limit?: number;
     offset?: number;
+    code?: string;
     name?: string;
+    availability?: string;
     connection_type?: string;
     country__code?: string;
     city__code?: string;
+    zip?: string;
   }): Promise<Zipcode[]> {
     return (await this.client.request("GET", "/locations/zipcodes", {
       params: options as Record<string, unknown> | undefined,

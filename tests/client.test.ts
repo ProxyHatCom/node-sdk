@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { ProxyHat } from "../src/client.js";
+import { ProxyHat, VERSION } from "../src/client.js";
 import {
   AuthenticationError,
   NotFoundError,
@@ -33,8 +33,8 @@ describe("ProxyHat client", () => {
     expect(client.analytics).toBeDefined();
     expect(client.proxy_presets).toBeDefined();
     expect(client.profile).toBeDefined();
-    expect(client.two_factor).toBeDefined();
-    expect(client.email).toBeDefined();
+    expect(client.isp_proxies).toBeDefined();
+    expect(client.reseller).toBeDefined();
     expect(client.coupons).toBeDefined();
     expect(client.plans).toBeDefined();
     expect(client.payments).toBeDefined();
@@ -58,7 +58,7 @@ describe("ProxyHat client", () => {
 
     const callArgs = fetchMock.mock.calls[0];
     expect(callArgs[1].headers["Authorization"]).toBe("Bearer ph_test_key");
-    expect(callArgs[1].headers["User-Agent"]).toBe("proxyhat-node/0.2.2");
+    expect(callArgs[1].headers["User-Agent"]).toBe(`proxyhat-node/${VERSION}`);
     expect(callArgs[1].headers["Accept"]).toBe("application/json");
   });
 
@@ -154,7 +154,7 @@ describe("ProxyHat client", () => {
       mockFetch({ message: "Too many requests" }, 429, { "retry-after": "30" }),
     );
 
-    const client = new ProxyHat({ apiKey: "ph_test" });
+    const client = new ProxyHat({ apiKey: "ph_test", retries: 0 });
     try {
       await client.request("GET", "/test");
     } catch (e) {

@@ -1,6 +1,9 @@
 import type { ProxyHat } from "../client.js";
 import type {
   SubUser,
+  SubUserCreateInput,
+  SubUserUpdateInput,
+  SubUserDeleteResponse,
   ResetUsageResponse,
   BulkDeleteResponse,
 } from "../types/sub-user.js";
@@ -9,71 +12,60 @@ export class SubUsersResource {
   constructor(private client: ProxyHat) {}
 
   async list(): Promise<SubUser[]> {
-    return (await this.client.request(
-      "GET",
-      "/sub-users",
-    )) as SubUser[];
+    return (await this.client.request("GET", "/sub-users")) as SubUser[];
   }
 
-  async create(options: {
-    proxy_password: string;
-    is_traffic_limited?: boolean;
-    traffic_limit?: string;
-    name?: string;
-    notes?: string;
-    sub_user_group_id?: string;
-  }): Promise<SubUser> {
+  async get(uuid: string): Promise<SubUser> {
+    return (await this.client.request("GET", `/sub-users/${uuid}`)) as SubUser;
+  }
+
+  /**
+   * Create a sub-user. `traffic_limit` is INTEGER BYTES (use `gb(5)`); `0`
+   * cuts the sub-user off, it does NOT mean unlimited.
+   */
+  async create(options: SubUserCreateInput): Promise<SubUser> {
     return (await this.client.request("POST", "/sub-users", {
       json: options as unknown as Record<string, unknown>,
     })) as SubUser;
   }
 
-  async get(id: string): Promise<SubUser> {
-    return (await this.client.request(
-      "GET",
-      `/sub-users/${id}`,
-    )) as SubUser;
-  }
-
-  async update(
-    id: string,
-    options: {
-      proxy_password?: string;
-      is_traffic_limited?: boolean;
-      traffic_limit?: string;
-      name?: string;
-      notes?: string;
-    },
-  ): Promise<SubUser> {
-    return (await this.client.request("PUT", `/sub-users/${id}`, {
-      json: options as unknown as Record<string, unknown>,
+  /** Update a sub-user. The uuid is sent in the path and in the body. */
+  async update(uuid: string, options: SubUserUpdateInput): Promise<SubUser> {
+    return (await this.client.request("PUT", `/sub-users/${uuid}`, {
+      json: { ...options, uuid } as unknown as Record<string, unknown>,
     })) as SubUser;
   }
 
-  async delete(id: string): Promise<void> {
-    await this.client.request("DELETE", `/sub-users/${id}`);
+  /** Delete a sub-user (asynchronous: the status becomes `deleting`). */
+  async delete(uuid: string, options?: { twofa_code?: string }): Promise<SubUserDeleteResponse> {
+    return (await this.client.request("DELETE", `/sub-users/${uuid}`, {
+      json: { uuid, ...options },
+    })) as SubUserDeleteResponse;
   }
 
-  async reset_usage(ids: string[]): Promise<ResetUsageResponse> {
-    return (await this.client.request("POST", "/sub-users/reset/usage", {
+  /** Reset the usage counter of the given sub-users. Returns the refreshed sub-users. */
+  async reset_usage(ids: string[]): Promise<SubUser[]> {
+    return (await this.client.request("POST", "/sub-users/reset-usage", {
       json: { ids },
-    })) as ResetUsageResponse;
+    })) as SubUser[];
   }
 
-  async bulk_delete(ids: string[]): Promise<BulkDeleteResponse> {
+  async bulk_delete(
+    ids: string[],
+    options?: { twofa_code?: string },
+  ): Promise<BulkDeleteResponse> {
     return (await this.client.request("POST", "/sub-users/bulk-delete", {
-      json: { ids },
+      json: { ids, ...options },
     })) as BulkDeleteResponse;
   }
 
+  /** Move sub-users into a group (`null` removes them from any group). */
   async bulk_move_to_group(
     ids: string[],
-    group_id?: string | null,
+    sub_user_group_id?: string | null,
   ): Promise<unknown> {
-    return await this.client.request(
-      "POST",
-      "/sub-users/bulk-move-to-group",
-      { json: { ids, group_id: group_id ?? null } },
-    );
+    return await this.client.request("POST", "/sub-users/bulk-move-to-group", {
+      json: { ids, sub_user_group_id: sub_user_group_id ?? null },
+    });
   }
 }

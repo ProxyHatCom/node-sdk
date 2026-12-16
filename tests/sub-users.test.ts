@@ -14,7 +14,6 @@ const SUB_USER = {
   uuid: "su-1",
   proxy_username: "user_abc",
   is_default_user: false,
-  is_traffic_limited: true,
   used_traffic: 1000,
   traffic_limit: 5000,
   lifecycle_status: "Active",
@@ -69,18 +68,18 @@ describe("SubUsersResource", () => {
   });
 
   it("delete", async () => {
-    vi.stubGlobal("fetch", mockFetch({ payload: null }));
+    vi.stubGlobal("fetch", mockFetch({ payload: { deleted: true } }));
 
     const client = new ProxyHat({ apiKey: "ph_test" });
-    await expect(client.sub_users.delete("su-1")).resolves.toBeUndefined();
+    await client.sub_users.delete("su-1");
   });
 
   it("reset_usage", async () => {
-    vi.stubGlobal("fetch", mockFetch({ payload: { reset: 2 } }));
+    vi.stubGlobal("fetch", mockFetch({ payload: [SUB_USER, SUB_USER] }));
 
     const client = new ProxyHat({ apiKey: "ph_test" });
     const result = await client.sub_users.reset_usage(["su-1", "su-2"]);
-    expect(result.reset).toBe(2);
+    expect(result).toHaveLength(2);
   });
 
   it("bulk_delete", async () => {

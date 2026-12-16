@@ -28,14 +28,14 @@ describe("AnalyticsResource", () => {
   });
 
   it("traffic sends default period", async () => {
-    const fetchMock = mockFetch({ payload: { labels: [], data: [] } });
+    const fetchMock = mockFetch({ labels: [], data: [] });
     vi.stubGlobal("fetch", fetchMock);
 
     const client = new ProxyHat({ apiKey: "ph_test" });
     await client.analytics.traffic();
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.period).toBe("24h");
+    expect(body.period).toBe(1);
   });
 
   it("traffic_total", async () => {
