@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ProxyHat } from "../src/client.js";
+import type { ProxyPresetData } from "../src/index.js";
 
 function mockFetch(body: unknown, status = 200) {
   return vi.fn().mockResolvedValue({
@@ -10,10 +11,28 @@ function mockFetch(body: unknown, status = 200) {
   });
 }
 
+const DATA: ProxyPresetData = {
+  form: {
+    connectionType: "residential",
+    sessionType: "sticky",
+    sessionDuration: 10,
+    sessionDurationSec: 600,
+    protocol: "http",
+    outputFormat: "host:port:user:pass",
+    template: "default",
+    customTemplate: "",
+    count: 1,
+    host: "gate.proxyhat.com",
+    port: 8080,
+    aiFilter: "filter-medium",
+  },
+  location: { country: "us", region: "any", city: "any", isp: "any", zipcode: "" },
+};
+
 const PRESET = {
   id: "p-1",
   name: "US Residential",
-  data: { form: {}, location: {} },
+  data: DATA,
   created_at: "2026-01-01T00:00:00Z",
 };
 
@@ -37,9 +56,11 @@ describe("ProxyPresetsResource", () => {
     const client = new ProxyHat({ apiKey: "ph_test" });
     const result = await client.proxy_presets.create({
       name: "US Residential",
-      data: { form: {}, location: {} },
+      data: DATA,
     });
     expect(result.id).toBe("p-1");
+    const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(JSON.parse(init.body as string).data.form.connectionType).toBe("residential");
   });
 
   it("get", async () => {

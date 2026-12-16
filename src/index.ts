@@ -55,6 +55,8 @@ export type {
   DomainBreakdownResponse,
   ProxyPreset,
   ProxyPresetData,
+  ProxyPresetForm,
+  ProxyPresetLocation,
   ProxyDescriptor,
   ProxyDescriptorInput,
   DescriptorFilter,
