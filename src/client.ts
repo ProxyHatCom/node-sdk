@@ -3,6 +3,7 @@ import {
   AuthenticationError,
   PermissionError,
   NotFoundError,
+  GoneError,
   ValidationError,
   RateLimitError,
   APIError,
@@ -16,6 +17,8 @@ import {
   AnalyticsResource,
   ProxyPresetsResource,
   ProxyDescriptorsResource,
+  ConnectionsResource,
+  ProxyTestsResource,
   ProfileResource,
   CouponsResource,
   PlansResource,
@@ -116,6 +119,8 @@ export class ProxyHat {
   readonly analytics: AnalyticsResource;
   readonly proxy_presets: ProxyPresetsResource;
   readonly proxy_descriptors: ProxyDescriptorsResource;
+  readonly connections: ConnectionsResource;
+  readonly proxy_tests: ProxyTestsResource;
   readonly profile: ProfileResource;
   readonly coupons: CouponsResource;
   readonly plans: PlansResource;
@@ -141,6 +146,8 @@ export class ProxyHat {
     this.analytics = new AnalyticsResource(this);
     this.proxy_presets = new ProxyPresetsResource(this);
     this.proxy_descriptors = new ProxyDescriptorsResource(this);
+    this.connections = new ConnectionsResource(this);
+    this.proxy_tests = new ProxyTestsResource(this);
     this.profile = new ProfileResource(this);
     this.coupons = new CouponsResource(this);
     this.plans = new PlansResource(this);
@@ -268,6 +275,9 @@ export class ProxyHat {
         break;
       case 404:
         err = new NotFoundError(message, errors);
+        break;
+      case 410:
+        err = new GoneError(message, errors);
         break;
       case 422:
         err = new ValidationError(message, errors);

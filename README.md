@@ -75,6 +75,7 @@ All errors extend `ProxyHatError` and carry `statusCode`, `errors` (field errors
 | `AuthenticationError` | 401 |
 | `PermissionError` (alias `ForbiddenError`) | 403 |
 | `NotFoundError` | 404 |
+| `GoneError` | 410 (revoked or expired connection) |
 | `ValidationError` | 422 (and 400) |
 | `RateLimitError` (`retryAfter` seconds) | 429 |
 | `TimeoutError` | request exceeded `timeout` |
@@ -123,6 +124,26 @@ buildConnectionUrl({
 
 Codes are used verbatim (country lowercase). The SDK never adds a `filter-*` token on its own: when `filter` is omitted (or `"none"`), the gateway default applies. The server-side `proxy_descriptors.create` endpoint has its own default. Sticky TTLs are 60s..24h written like `30m`, `12h`, `1h1m`, `1m30s`. `norotate` cannot be combined with a TTL.
 
+## Saved connections and proxy tests
+
+`proxy_descriptors.create` returns a `connection_id` and `connection_expires_at`. Reuse the ID for 30 days after last use. You can pass it to `proxy_tests.create` or test the same descriptor options directly. Each new test uses the sub-user's traffic.
+
+```ts
+const { connection_id } = await client.proxy_descriptors.create({
+  sub_user_uuid: sub.uuid,
+  protocol: "http",
+  connection_type: "mobile",
+});
+const test = await client.proxy_tests.create({
+  connection_id,
+  mode: "summary",
+  budget: { max_attempts: 1, max_payload_bytes: 2048 },
+});
+console.log(test.status, test.observed?.ip, test.error?.message);
+```
+
+`summary` can reuse a successful test from the last 10 minutes. To replay a request, send the same body with the same optional `idempotency_key` each time. Read results for 90 days with `client.proxy_tests.get(test.operation_id)`. Revoking a saved ID leaves existing proxy URLs working.
+
 ## Resources
 
 Method names are snake_case. Every example assumes `client` from above.
@@ -136,6 +157,8 @@ Method names are snake_case. Every example assumes `client` from above.
 | `analytics` | `traffic`, `traffic_total`, `requests`, `requests_total`, `domain_breakdown` |
 | `proxy_presets` | `list`, `get`, `create`, `update`, `delete` |
 | `proxy_descriptors` | `create` |
+| `connections` | `list`, `get`, `revoke` |
+| `proxy_tests` | `create`, `get` |
 | `profile` | `get_preferences`, `update_preferences`, `list_api_keys`, `create_api_key`, `delete_api_key`, `regenerate_api_key` |
 | `coupons` | `validate`, `apply`, `redeem` |
 | `plans` | `list_regular`, `list_subscriptions`, `get_regular`, `get_subscription`, `get_isp`, `pricing_regular`, `pricing_subscriptions` |

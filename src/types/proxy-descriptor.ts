@@ -7,7 +7,8 @@ export type DescriptorFilter =
   | "filter-medium-speed-fast"
   | "none";
 
-export interface ProxyDescriptorInput {
+type DescriptorTarget = {
+  connection_id?: never;
   /** UUID of an ACTIVE sub-user to connect through. */
   sub_user_uuid: string;
   protocol: ProxyProtocol;
@@ -31,7 +32,19 @@ export interface ProxyDescriptorInput {
   };
   /** The server applies its own default when omitted. */
   filter?: DescriptorFilter;
-}
+};
+
+/** A saved connection replaces all target fields except protocol (default http). */
+export type ProxyDescriptorInput = DescriptorTarget | {
+  connection_id: string;
+  protocol?: ProxyProtocol;
+  sub_user_uuid?: never;
+  location?: never;
+  connection_type?: never;
+  ipv4_only?: never;
+  session?: never;
+  filter?: never;
+};
 
 /** Server-built connection descriptor (POST /v1/proxy-descriptors). */
 export interface ProxyDescriptor {
@@ -48,4 +61,6 @@ export interface ProxyDescriptor {
   host_socks5: string;
   host_http: string;
   ttl_effective_seconds?: number | null;
+  connection_id: string;
+  connection_expires_at: string;
 }

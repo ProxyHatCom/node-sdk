@@ -5,6 +5,8 @@ export { LocationsResource } from "./locations.js";
 export { AnalyticsResource } from "./analytics.js";
 export { ProxyPresetsResource } from "./proxy-presets.js";
 export { ProxyDescriptorsResource } from "./proxy-descriptors.js";
+export { ConnectionsResource } from "./connections.js";
+export { ProxyTestsResource } from "./proxy-tests.js";
 export { ProfileResource } from "./profile.js";
 export { CouponsResource } from "./coupons.js";
 export { PlansResource } from "./plans.js";

@@ -101,6 +101,11 @@ const CASES: Case[] = [
   ["proxy_presets.delete", (c) => c.proxy_presets.delete("x")],
 
   ["proxy_descriptors.create", (c) => c.proxy_descriptors.create({ sub_user_uuid: "x", protocol: "http" })],
+  ["connections.list", (c) => c.connections.list()],
+  ["connections.get", (c) => c.connections.get("x")],
+  ["connections.revoke", (c) => c.connections.revoke("x")],
+  ["proxy_tests.create", (c) => c.proxy_tests.create({ connection_id: "x" })],
+  ["proxy_tests.get", (c) => c.proxy_tests.get("x")],
 
   ["profile.get_preferences", (c) => c.profile.get_preferences()],
   ["profile.update_preferences", (c) => c.profile.update_preferences({ a: 1 })],
