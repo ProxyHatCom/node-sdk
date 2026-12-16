@@ -1,6 +1,6 @@
 # ProxyHat Node.js SDK
 
-The official Node.js/TypeScript SDK for the [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=hero) residential proxy API.
+The official Node.js/TypeScript SDK for the [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=hero) residential proxy API (`https://api.proxyhat.com/v1`).
 
 [![CI](https://github.com/ProxyHatCom/node-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/ProxyHatCom/node-sdk/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/proxyhat)](https://www.npmjs.com/package/proxyhat)
@@ -8,166 +8,274 @@ The official Node.js/TypeScript SDK for the [ProxyHat](https://proxyhat.com?utm_
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > [!TIP]
-> **Recommended proxies — [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=callout) residential IPs.** Every feature in this package is tested end-to-end against ProxyHat and works great. First-class integration; also works with any proxy, or none.
+> **Recommended proxies: [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=callout) residential IPs.** Every feature in this package is tested against the ProxyHat API. It also works with any other proxy, or none.
 
-
-## Features
-
-- **One-call proxy connection** — `client.connectionUrl()` turns your API key into a ready-to-use residential proxy URL
-- Full coverage of the ProxyHat API
-- Local gateway URL builder (`buildConnectionUrl`) — no network needed
-- TypeScript types for all API responses
-- Native `fetch` — no external HTTP dependencies
-- Comprehensive error handling with typed exceptions
-- Pagination support for location endpoints
-
-## Installation
+## Install
 
 ```bash
 npm install proxyhat
 ```
 
-## Quick Start
+Node 18 or newer. No runtime dependencies (native `fetch`). Written in TypeScript, ships ESM, CJS and types.
 
-```typescript
+## Authentication
+
+Create an API key in the ProxyHat dashboard (Profile, API keys) and pass it in:
+
+```ts
 import { ProxyHat } from "proxyhat";
 
-const client = new ProxyHat({ apiKey: "ph_your_api_key" });
+const client = new ProxyHat({ apiKey: process.env.PROXYHAT_API_KEY! });
+```
 
-// List sub-users
-const users = await client.sub_users.list();
-for (const user of users) {
-  console.log(user.proxy_username, user.lifecycle_status);
+Options: `apiKey` (required), `baseUrl` (default `https://api.proxyhat.com/v1`), `timeout` (ms, default 30000), `retries` (default 2, `0` disables), `retryBaseDelayMs` (default 500).
+
+## Quick start
+
+```ts
+import { ProxyHat, gb } from "proxyhat";
+
+const client = new ProxyHat({ apiKey: process.env.PROXYHAT_API_KEY! });
+
+// Create a sub-user capped at 5 GB (bytes!) and list all sub-users.
+const sub = await client.sub_users.create({
+  proxy_password: "Secret12345abc", // 9-40 alphanumeric characters
+  traffic_limit: gb(5),
+  name: "scraper",
+});
+for (const u of await client.sub_users.list()) {
+  console.log(u.uuid, u.name, u.used_traffic, "/", u.traffic_limit);
 }
 
-// Create a sub-user
-const newUser = await client.sub_users.create({
-  proxy_password: "secure_pass",
-  is_traffic_limited: true,
-  traffic_limit: "5GB",
-  name: "Scraper",
-});
-console.log(newUser.uuid);
+// A ready-to-use proxy URL (picks a usable sub-user automatically).
+const url = await client.connectionUrl({ country: "us", region: "ca", city: "los_angeles" });
 ```
 
-## Connecting to a proxy
+More runnable scripts are in [`examples/`](examples/).
 
-From an API key to actually routing traffic in one call — the SDK looks up an active sub-user and builds the gateway URL for you:
+## Units: bytes, and 1 GB = 10^9
 
-```typescript
-import { ProxyHat } from "proxyhat";
+Every traffic number is an **integer count of bytes** (`traffic_limit`, `used_traffic`, analytics bandwidth, reseller GB amounts as documented per call). ProxyHat counts gigabytes as 10^9 bytes, not 1024^3. Use the helpers:
 
-const proxy = new ProxyHat({ apiKey: "ph_your_api_key" });
-
-// Rotating residential IP, US exit:
-const url = await proxy.connectionUrl({ country: "us" });
-// → http://<user>-country-us:<pass>@gate.proxyhat.com:8080
-
-// Sticky session (same IP for 30m), city-targeted, SOCKS5.
-// A city always needs its region (codes from client.locations.regions/cities):
-const sticky = await proxy.connectionUrl({
-  country: "de",
-  region: "state_of_berlin",
-  city: "berlin",
-  sticky: "30m",
-  protocol: "socks5",
-});
+```ts
+import { gb, mb, toGb } from "proxyhat";
+gb(5);          // 5_000_000_000
+mb(250);        // 250_000_000
+toGb(7_500_000_000); // 7.5
 ```
 
-Use the URL with any HTTP client (undici, axios, Playwright, curl…).
+`traffic_limit: 0` means the sub-user is **cut off** (no traffic), not unlimited.
 
-**Offline builder** — if you already have a sub-user's `proxy_username` / `proxy_password`, build the URL with no network call:
+## Errors
 
-```typescript
+All errors extend `ProxyHatError` and carry `statusCode`, `errors` (field errors for 422), `code`, `requires_2fa` and the parsed `body`.
+
+| Class | HTTP |
+| --- | --- |
+| `AuthenticationError` | 401 |
+| `PermissionError` (alias `ForbiddenError`) | 403 |
+| `NotFoundError` | 404 |
+| `ValidationError` | 422 (and 400) |
+| `RateLimitError` (`retryAfter` seconds) | 429 |
+| `TimeoutError` | request exceeded `timeout` |
+| `APIError` | 5xx and others |
+
+```ts
+import { ProxyHatError } from "proxyhat";
+
+try {
+  await client.payments.create({ type: "isp", plan_id: "...", gate: "crypto", cryptocurrency_code: "USDT" });
+} catch (e) {
+  if (e instanceof ProxyHatError && e.code === "ISP_DISCONTINUED") { /* business error from POST /payments */ }
+  if (e instanceof ProxyHatError && e.requires_2fa) { /* retry the call with twofa_code */ }
+}
+```
+
+## Retries and rate limits
+
+The API allows 120 requests per minute. The client retries automatically:
+
+- `429` on any method, honouring `Retry-After` (a wait over 60 s is not retried; `RateLimitError` is thrown).
+- `502/503/504` and connection errors **only** on `GET`, `PUT` and `DELETE`. `POST` is never retried on a server or network error, so a payment or order cannot be duplicated.
+- Up to 2 retries by default (`retries` option, `0` disables), exponential backoff capped at 8 seconds.
+
+## Building proxy URLs
+
+`connectionUrl()` (picks an active sub-user for you) and the offline `buildConnectionUrl()` build gateway URLs. Host `gate.proxyhat.com`, HTTP on port 8080, SOCKS5 on port 1080 (`socks5h://`, so DNS resolves at the gateway).
+
+```ts
 import { buildConnectionUrl } from "proxyhat";
 
-const url = buildConnectionUrl({
-  username: "ph-8f2a1c",
-  password: "PxSecret123",
-  country: "gb",
-  filter: "high", // AI IP-quality tier
+buildConnectionUrl({
+  username: sub.proxy_username,
+  password: "Secret12345abc",
+  country: "us",       // ISO code or "any" (default)
+  region: "ca",        // verbatim code from locations.regions()
+  city: "los_angeles", // REQUIRES region, otherwise a ConnectionConfigError is thrown
+  isp: "comcast",
+  type: "mobile",
+  ipv4: true,
+  sticky: "30m",       // sid + ttl; or { sid, ttl }, or norotate: true
+  filter: "high",      // high | high-speed-fast | medium | medium-speed-fast | none
+  protocol: "socks5",  // default "http"
 });
 ```
 
-**Server-built descriptor** — let the API assemble it (validates the sub-user is active):
+Codes are used verbatim (country lowercase). The SDK never adds a `filter-*` token on its own: when `filter` is omitted (or `"none"`), the gateway default applies. The server-side `proxy_descriptors.create` endpoint has its own default. Sticky TTLs are 60s..24h written like `30m`, `12h`, `1h1m`, `1m30s`. `norotate` cannot be combined with a TTL.
 
-```typescript
-const d = await proxy.proxy_descriptors.create({
-  sub_user_uuid: user.uuid,
-  protocol: "http",
-  location: { country: "us", region: "new_york", city: "new_york_city" },
-  session: { mode: "sticky", ttl: "30m" },
+## Resources
+
+Method names are snake_case. Every example assumes `client` from above.
+
+| Resource | Methods |
+| --- | --- |
+| `auth` | `register`, `login`, `user`, `logout` |
+| `sub_users` | `list`, `get`, `create`, `update`, `delete`, `reset_usage`, `bulk_delete`, `bulk_move_to_group` |
+| `sub_user_groups` | `list`, `get`, `create`, `update`, `delete` |
+| `locations` | `countries`, `regions`, `cities`, `isps`, `zipcodes` |
+| `analytics` | `traffic`, `traffic_total`, `requests`, `requests_total`, `domain_breakdown` |
+| `proxy_presets` | `list`, `get`, `create`, `update`, `delete` |
+| `proxy_descriptors` | `create` |
+| `profile` | `get_preferences`, `update_preferences`, `list_api_keys`, `create_api_key`, `delete_api_key`, `regenerate_api_key` |
+| `coupons` | `validate`, `apply`, `redeem` |
+| `plans` | `list_regular`, `list_subscriptions`, `get_regular`, `get_subscription`, `get_isp`, `pricing_regular`, `pricing_subscriptions` |
+| `payments` | `list`, `create`, `geo`, `get`, `check`, `invoice`, `cryptocurrencies` |
+| `isp_proxies` | `list`, `history`, `get`, `update_notes`, `test` |
+| `isp_store` | `catalog`, `tariff_request` |
+| `isp_subscriptions` | `cancel` |
+| `subscription` | `cancel`, `billing_portal` |
+| `tools` | `ip_info`, `proxy_check` |
+| `reseller` | `apply`, `account`, `ledger`, `catalog.*`, `topups.*`, `orders.*`, `proxies.*`, `webhook.*` |
+
+`sub_user_groups.get` and `proxy_presets.get` have no server-side show route; they list and filter client-side.
+
+### auth
+
+```ts
+const { access_token } = await client.auth.login({ email: "me@example.com", password: "..." });
+const me = await client.auth.user();
+```
+
+### sub_users
+
+```ts
+await client.sub_users.update(uuid, { traffic_limit: gb(10) });
+await client.sub_users.reset_usage([uuid]);
+await client.sub_users.delete(uuid, { twofa_code: "123456" }); // 2FA accounts
+```
+
+Create, update and delete need `twofa_code` when the account has 2FA enabled (a 403 with `requires_2fa` otherwise).
+
+### sub_user_groups and proxy_presets
+
+```ts
+const group = await client.sub_user_groups.create({ name: "EU team" });
+await client.sub_users.bulk_move_to_group([uuid], group.id);
+const preset = await client.proxy_presets.create({ name: "US", data: { form: [], location: [] } });
+```
+
+### locations
+
+```ts
+const countries = await client.locations.countries({ code: "US" });
+const regions = await client.locations.regions({ country__code: "US" });
+const cities = await client.locations.cities({ country__code: "US", region__code: "ca" });
+```
+
+### analytics
+
+Periods are presets: `1` (24h), `2` (7d), `3` (30d), `4` (90d), or the strings `"24h" | "7d" | "30d" | "90d"`. There are no custom dates.
+
+```ts
+const series = await client.analytics.traffic({ period: "7d" }); // { labels, data } in bytes
+const total = await client.analytics.traffic_total({ period: 3 }); // { total, previous }
+const domains = await client.analytics.domain_breakdown({ period: 2, limit: 20 });
+```
+
+### proxy_descriptors
+
+A server-built connection descriptor (URL, host, port, credentials):
+
+```ts
+const d = await client.proxy_descriptors.create({
+  sub_user_uuid: uuid,
+  protocol: "socks5",
+  location: { country: "us", region: "ca", city: "los_angeles" },
+  session: { mode: "sticky", ttl_seconds: 600 },
 });
 console.log(d.url);
 ```
 
-## Authentication
+### profile and coupons
 
-Get your API key from the [ProxyHat Dashboard](https://dashboard.proxyhat.com/register?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=signup).
-
-See the [Authentication Guide](https://docs.proxyhat.com/authentication?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=auth-guide) for details.
-
-## API Reference
-
-| Resource | Methods |
-|----------|---------|
-| `client.auth` | `register`, `login`, `user`, `logout`, `supported_providers`, `social_accounts`, `disconnect_social`, `oauth_redirect` |
-| `client.sub_users` | `list`, `create`, `get`, `update`, `delete`, `reset_usage`, `bulk_delete`, `bulk_move_to_group` |
-| `client.sub_user_groups` | `list`, `create`, `get`, `update`, `delete` |
-| `client.locations` | `countries`, `regions`, `cities`, `isps`, `zipcodes` |
-| `client.analytics` | `traffic`, `traffic_total`, `requests`, `requests_total`, `domain_breakdown` |
-| `client.proxy_presets` | `list`, `create`, `get`, `update`, `delete` |
-| `client.proxy_descriptors` | `create` |
-| `client.connectionUrl(opts)` | build a ready proxy URL from an active sub-user |
-| `client.profile` | `get_preferences`, `update_preferences`, `list_api_keys`, `create_api_key`, `delete_api_key`, `regenerate_api_key` |
-| `client.two_factor` | `status`, `enable`, `confirm`, `disable`, `qr_code`, `recovery_codes`, `disable_by_recovery`, `change_password` |
-| `client.email` | `request_change`, `confirm_change`, `cancel_change`, `resend_verification` |
-| `client.coupons` | `validate`, `apply`, `redeem` |
-| `client.plans` | `list_regular`, `list_subscriptions`, `get_regular`, `get_subscription`, `pricing_regular`, `pricing_subscriptions` |
-| `client.payments` | `list`, `create`, `get`, `check`, `invoice`, `cryptocurrencies` |
-
-## Error Handling
-
-```typescript
-import {
-  ProxyHat,
-  ProxyHatError,
-  NotFoundError,
-  RateLimitError,
-  ValidationError,
-} from "proxyhat";
-
-const client = new ProxyHat({ apiKey: "ph_your_api_key" });
-
-try {
-  const user = await client.sub_users.get("nonexistent-id");
-} catch (e) {
-  if (e instanceof NotFoundError) {
-    console.log(`Not found: ${e.message}`);
-  } else if (e instanceof RateLimitError) {
-    console.log(`Rate limited. Retry after ${e.retryAfter}s`);
-  } else if (e instanceof ValidationError) {
-    console.log(`Validation failed: ${e.errors}`);
-  } else if (e instanceof ProxyHatError) {
-    console.log(`API error ${e.statusCode}: ${e.message}`);
-  }
-}
+```ts
+const key = await client.profile.create_api_key({ name: "ci" });
+await client.coupons.validate({ code: "WELCOME", plan_id: "..." });
 ```
 
-See the [Error Handling Guide](https://docs.proxyhat.com/errors?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=error-handling) for the full list of error codes.
+### plans and payments
 
-## Documentation
+```ts
+const plans = await client.plans.list_regular();
+const geo = await client.payments.geo();
+const pay = await client.payments.create({
+  type: "regular", plan_id: plans[0].id, gate: "crypto", cryptocurrency_code: "USDT",
+});
+const status = await client.payments.check(pay.payment_id);
+```
 
-- [Getting Started](https://docs.proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=getting-started)
-- [API Reference](https://docs.proxyhat.com/api/auth?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=api-reference)
-- [Full Documentation](https://docs.proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=docs-home)
+`gate` is required. `POST /payments` business errors surface as `ProxyHatError` with a `code` (`ISP_DISCONTINUED`, `TRAFFIC_PURCHASE_BLOCKED`, `CARD_CAP_EXCEEDED`, `NO_BILLING_PORTAL`, ...).
 
-## Links
+### isp_proxies, isp_store, isp_subscriptions, subscription
 
-- [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=links) — Residential & mobile proxy network
-- [Dashboard](https://dashboard.proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=sdk-node&utm_content=links) — Manage proxies, sub-users, and API keys
-- [GitHub](https://github.com/ProxyHatCom/node-sdk) — Source code & issue tracker
+```ts
+const proxies = await client.isp_proxies.list();
+await client.isp_proxies.update_notes(proxies[0].id, "checkout bot");
+const test = await client.isp_proxies.test(proxies[0].id);
+await client.isp_subscriptions.cancel(subId);
+const portal = await client.subscription.billing_portal(); // { portal_url }
+```
+
+### tools
+
+```ts
+const info = await client.tools.ip_info("8.8.8.8");
+const checked = await client.tools.proxy_check({ proxies: "1.2.3.4:8080\n5.6.7.8:3128" });
+```
+
+`proxy_check` may require `cf_turnstile_token` when Turnstile is enabled.
+
+### reseller
+
+For approved resellers. `orders.create` and `proxies.renew` **require** an idempotency key (sent as `Idempotency-Key`): repeating the same key and body replays the first result, the same key with a different body is a 409.
+
+```ts
+await client.reseller.apply({ name: "Acme", website: "https://acme.example", expected_volume: "5 TB/month" });
+const account = await client.reseller.account();
+const quote = await client.reseller.orders.quote({ plan_id: "...", quantity: 2 });
+const order = await client.reseller.orders.create({
+  plan_id: "...", quantity: 2, external_ref: "acme-1042", idempotency_key: crypto.randomUUID(),
+});
+await client.reseller.proxies.renew(proxyId, { idempotency_key: crypto.randomUUID() });
+const topup = await client.reseller.topups.create({ amount_usd: 100, cryptocurrency_code: "USDT" });
+await client.reseller.webhook.update({ url: "https://acme.example/hooks/proxyhat" });
+```
+
+## For AI agents
+
+See [AGENTS.md](AGENTS.md) for the short list of rules and traps.
+
+## Development
+
+```bash
+npm ci
+npm run lint   # tsc --noEmit
+npm test       # vitest, includes the route-contract test
+npm run build
+```
+
+`tests/contract.test.ts` drives every SDK method against a recording mock and checks each request against `tests/fixtures/api-routes.json`, the route list of the real API.
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+MIT

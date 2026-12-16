@@ -3,8 +3,6 @@ import type {
   RegisterResponse,
   LoginResponse,
   User,
-  SupportedProvider,
-  SocialAccount,
 } from "../types/auth.js";
 
 export class AuthResource {
@@ -41,33 +39,5 @@ export class AuthResource {
 
   async logout(): Promise<void> {
     await this.client.request("POST", "/auth/logout");
-  }
-
-  async supported_providers(): Promise<SupportedProvider[]> {
-    return (await this.client.request(
-      "GET",
-      "/auth/supported-providers",
-    )) as SupportedProvider[];
-  }
-
-  async social_accounts(): Promise<SocialAccount[]> {
-    return (await this.client.request(
-      "GET",
-      "/auth/social-accounts",
-    )) as SocialAccount[];
-  }
-
-  async disconnect_social(provider: string): Promise<void> {
-    await this.client.request(
-      "DELETE",
-      `/auth/social-accounts/${provider}`,
-    );
-  }
-
-  async oauth_redirect(provider: string): Promise<unknown> {
-    return await this.client.request(
-      "GET",
-      `/auth/${provider}/redirect`,
-    );
   }
 }

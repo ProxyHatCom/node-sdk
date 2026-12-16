@@ -43,7 +43,7 @@ describe("ProxyPresetsResource", () => {
   });
 
   it("get", async () => {
-    vi.stubGlobal("fetch", mockFetch({ payload: PRESET }));
+    vi.stubGlobal("fetch", mockFetch({ payload: [PRESET] }));
 
     const client = new ProxyHat({ apiKey: "ph_test" });
     const result = await client.proxy_presets.get("p-1");

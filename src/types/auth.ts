@@ -28,14 +28,3 @@ export interface User {
   email: string;
   traffic: TrafficInfo;
 }
-
-export interface SupportedProvider {
-  name: string;
-  slug: string;
-}
-
-export interface SocialAccount {
-  provider: string;
-  email: string | null;
-  connected_at: string | null;
-}

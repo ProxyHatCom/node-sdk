@@ -78,43 +78,4 @@ describe("AuthResource", () => {
     const client = new ProxyHat({ apiKey: "ph_test" });
     await expect(client.auth.logout()).resolves.toBeUndefined();
   });
-
-  it("supported_providers", async () => {
-    vi.stubGlobal(
-      "fetch",
-      mockFetch({ payload: [{ name: "Google", slug: "google" }] }),
-    );
-
-    const client = new ProxyHat({ apiKey: "ph_test" });
-    const result = await client.auth.supported_providers();
-    expect(result).toEqual([{ name: "Google", slug: "google" }]);
-  });
-
-  it("social_accounts", async () => {
-    vi.stubGlobal(
-      "fetch",
-      mockFetch({
-        payload: [{ provider: "google", email: "j@g.com", connected_at: "2026-01-01" }],
-      }),
-    );
-
-    const client = new ProxyHat({ apiKey: "ph_test" });
-    const result = await client.auth.social_accounts();
-    expect(result[0].provider).toBe("google");
-  });
-
-  it("disconnect_social", async () => {
-    vi.stubGlobal("fetch", mockFetch({ payload: null }));
-
-    const client = new ProxyHat({ apiKey: "ph_test" });
-    await expect(client.auth.disconnect_social("google")).resolves.toBeUndefined();
-  });
-
-  it("oauth_redirect", async () => {
-    vi.stubGlobal("fetch", mockFetch({ payload: { url: "https://oauth.example.com" } }));
-
-    const client = new ProxyHat({ apiKey: "ph_test" });
-    const result = await client.auth.oauth_redirect("google");
-    expect(result).toEqual({ url: "https://oauth.example.com" });
-  });
 });

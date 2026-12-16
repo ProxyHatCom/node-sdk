@@ -2,6 +2,19 @@ export class ProxyHatError extends Error {
   message: string;
   statusCode: number | null;
   errors: unknown;
+  /**
+   * Machine-readable business error code, e.g. `ISP_DISCONTINUED` or
+   * `TRAFFIC_PURCHASE_BLOCKED` from `POST /payments` (`{success:false, code, message}`).
+   * `null` when the API sent none.
+   */
+  code: string | null = null;
+  /**
+   * True on the 403 "2FA verification required" response. Retry the same call
+   * with `twofa_code` set.
+   */
+  requires_2fa = false;
+  /** Parsed JSON response body, when there was one. */
+  body: unknown = null;
 
   constructor(
     message: string,
@@ -66,5 +79,20 @@ export class APIError extends ProxyHatError {
   ) {
     super(message, statusCode, errors);
     this.name = "APIError";
+  }
+}
+
+/** Alias of {@link PermissionError} (HTTP 403), named after the status. */
+export const ForbiddenError = PermissionError;
+export type ForbiddenError = PermissionError;
+
+/**
+ * The request did not complete within the client `timeout` (it was aborted).
+ * Safe-to-retry methods are retried first; this is thrown once retries are spent.
+ */
+export class TimeoutError extends ProxyHatError {
+  constructor(message = "Request timed out") {
+    super(message, null, null);
+    this.name = "TimeoutError";
   }
 }

@@ -42,7 +42,7 @@ describe("SubUserGroupsResource", () => {
   });
 
   it("get", async () => {
-    vi.stubGlobal("fetch", mockFetch({ payload: GROUP }));
+    vi.stubGlobal("fetch", mockFetch({ payload: [GROUP] }));
 
     const client = new ProxyHat({ apiKey: "ph_test" });
     const result = await client.sub_user_groups.get("grp-1");
