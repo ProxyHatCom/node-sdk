@@ -29,7 +29,7 @@ export interface ProxyDescriptorInput {
     /** 8-32 hex characters. */
     id?: string;
   };
-  /** Defaults to `filter-medium` on this endpoint (the bare gateway applies none). */
+  /** The server applies its own default when omitted. */
   filter?: DescriptorFilter;
 }
 

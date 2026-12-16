@@ -51,8 +51,8 @@ export interface ConnectionTargeting {
   norotate?: boolean;
   /**
    * AI IP-quality/speed filter tier, with or without the leading "filter-".
-   * When OMITTED the gateway applies NO filter (the API's `proxy_descriptors`
-   * endpoint, by contrast, defaults to `filter-medium`). `"none"` also omits it.
+   * The SDK never adds a filter on its own: when OMITTED (or `"none"`) no
+   * `filter-*` token is sent and the gateway default applies.
    */
   filter?: ProxyFilter | string;
 }

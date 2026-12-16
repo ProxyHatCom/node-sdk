@@ -67,6 +67,15 @@ export interface RequestOptions {
   headers?: Record<string, string>;
 }
 
+/** Release the connection of a response we are not going to read (HTML 502s etc.). */
+async function discard(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    /* ignore */
+  }
+}
+
 export class ProxyHat {
   private apiKey: string | undefined;
   private baseUrl: string;
@@ -143,8 +152,10 @@ export class ProxyHat {
         !s.suspended_at &&
         (s.lifecycle_status ?? "active").toLowerCase() === "active" &&
         !s.provisioning &&
-        s.traffic_limit > 0 &&
-        s.used_traffic < s.traffic_limit,
+        // Unlimited sub-users (is_traffic_limited === false) are always usable;
+        // a limited one needs headroom (a limit of 0 means cut off).
+        (s.is_traffic_limited === false ||
+          (s.traffic_limit > 0 && s.used_traffic < s.traffic_limit)),
     );
     const chosen = want ? list.find((s) => s.uuid === want || s.name === want) : usable[0];
 
@@ -309,18 +320,33 @@ export class ProxyHat {
         if ((wantBody || !ok) && contentType.includes("application/json")) {
           try {
             body = await response.json();
-          } catch {
-            body = {};
+          } catch (err) {
+            if (!ok) {
+              body = {}; // the status code carries the error
+            } else if (err instanceof SyntaxError) {
+              throw new APIError(
+                `Invalid JSON in a ${response.status} response body`,
+                response.status,
+              );
+            } else if (canRetry && idempotent) {
+              // Transport failure or timeout while reading a 2xx body.
+              await sleep(this.backoffMs(attempt, null));
+              continue;
+            } else {
+              throw err;
+            }
           }
         }
 
         if (!ok && canRetry) {
           const retryAfter = ProxyHat.parseRetryAfter(response.headers);
           if (response.status === 429) {
+            await discard(response);
             await sleep(this.backoffMs(attempt, retryAfter));
             continue;
           }
           if (idempotent && RETRYABLE_5XX.has(response.status)) {
+            await discard(response);
             await sleep(this.backoffMs(attempt, retryAfter));
             continue;
           }

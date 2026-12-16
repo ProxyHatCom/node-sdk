@@ -120,7 +120,7 @@ buildConnectionUrl({
 });
 ```
 
-Codes are used verbatim (country lowercase). When `filter` is omitted the gateway applies **no** filter; the server-side `proxy_descriptors.create` endpoint by contrast defaults to `filter-medium`. Sticky TTLs are 60s..24h written like `30m`, `12h`, `1h1m`, `1m30s`. `norotate` cannot be combined with a TTL.
+Codes are used verbatim (country lowercase). The SDK never adds a `filter-*` token on its own: when `filter` is omitted (or `"none"`), the gateway default applies. The server-side `proxy_descriptors.create` endpoint has its own default. Sticky TTLs are 60s..24h written like `30m`, `12h`, `1h1m`, `1m30s`. `norotate` cannot be combined with a TTL.
 
 ## Resources
 

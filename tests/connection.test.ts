@@ -97,6 +97,16 @@ describe("client.connectionUrl", () => {
     expect(url).toContain("good-country-any");
   });
 
+  it("accepts an unlimited sub-user (is_traffic_limited false) even with limit 0", async () => {
+    vi.stubGlobal(
+      "fetch",
+      mockSubUsers([
+        { uuid: "u", proxy_username: "unl", proxy_password: "pw", is_traffic_limited: false, traffic_limit: 0, used_traffic: 999, suspended_at: null, lifecycle_status: "active" },
+      ]),
+    );
+    expect(await new ProxyHat({ apiKey: "k" }).connectionUrl()).toContain("unl-country-any");
+  });
+
   it("throws when no usable sub-user exists", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,14 +1,10 @@
 export type PaymentType = "regular" | "subscription" | "isp";
-export type PaymentGate = "card" | "payhot" | "crypto" | "crypto_setype" | "sbp";
+export type PaymentGate = "card" | "crypto" | "crypto_setype" | "sbp";
 
-export interface PaymentCreateInput {
+export interface PaymentCreateBase {
   type: PaymentType;
   /** Plan id from `plans.*`. */
   plan_id: string;
-  /** Payment rail. Required by the API. */
-  gate: PaymentGate;
-  /** Required when `gate` is `crypto`; see `payments.cryptocurrencies()`. */
-  cryptocurrency_code?: string;
   coupon_code?: string;
   /** At least 1. */
   quantity?: number;
@@ -20,6 +16,20 @@ export interface PaymentCreateInput {
   attribution?: { gclid?: string; wbraid?: string; gbraid?: string };
   device_id?: string;
 }
+
+/** The `crypto` gate needs the coin; see `payments.cryptocurrencies()`. */
+export interface PaymentCreateCrypto extends PaymentCreateBase {
+  gate: "crypto";
+  cryptocurrency_code: string;
+}
+
+export interface PaymentCreateOther extends PaymentCreateBase {
+  gate: Exclude<PaymentGate, "crypto">;
+  cryptocurrency_code?: string;
+}
+
+/** Discriminated by `gate`: `cryptocurrency_code` is required for `crypto`. */
+export type PaymentCreateInput = PaymentCreateCrypto | PaymentCreateOther;
 
 /**
  * Flat response of `POST /payments`. Business errors do NOT come back here;

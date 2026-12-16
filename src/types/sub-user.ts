@@ -6,6 +6,8 @@ export interface SubUser {
   is_default_user: boolean;
   /** Bytes used. */
   used_traffic: number;
+  /** False means the sub-user has no traffic cap (unlimited); `traffic_limit` is then not a cap. */
+  is_traffic_limited?: boolean;
   /** Cap in BYTES. `0` means the sub-user is cut off, not unlimited. */
   traffic_limit: number;
   lifecycle_status: string;

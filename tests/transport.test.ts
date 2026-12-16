@@ -127,3 +127,45 @@ describe("headers and errors", () => {
     expect(headers["Idempotency-Key"]).toBe("abc");
   });
 });
+
+describe("response body handling", () => {
+  const broken = (err: Error, status = 200) => ({
+    ok: true,
+    status,
+    headers: new Headers({ "content-type": "application/json" }),
+    json: async () => {
+      throw err;
+    },
+  });
+
+  it("throws on invalid JSON in a 2xx instead of returning {}", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(broken(new SyntaxError("Unexpected token"))));
+    await expect(mk().request("GET", "/x")).rejects.toThrow(/Invalid JSON/);
+  });
+
+  it("does not retry a POST whose 2xx body read dies", async () => {
+    const f = vi.fn().mockResolvedValue(broken(new TypeError("terminated")));
+    vi.stubGlobal("fetch", f);
+    await expect(mk().request("POST", "/x", { json: {} })).rejects.toThrow(/terminated/);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a GET whose 2xx body read dies", async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(broken(new TypeError("terminated")))
+      .mockResolvedValueOnce(res({ payload: [1] }));
+    vi.stubGlobal("fetch", f);
+    expect(await mk().request("GET", "/x")).toEqual([1]);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels the body of a response it retries", async () => {
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    const html = { ...res({}, 503, { "content-type": "text/html" }), body: { cancel } };
+    const f = vi.fn().mockResolvedValueOnce(html).mockResolvedValueOnce(res({ payload: [] }));
+    vi.stubGlobal("fetch", f);
+    await mk().request("GET", "/x");
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+});
